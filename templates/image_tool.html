@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Image FX — GenStudio{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Image Manipulation Studio</h1>
+  <p>Upload any image and apply creative visual effects.</p>
+</div>
+
+<div class="studio-layout">
+  <div class="controls-panel">
+    <h3>Upload & Effect</h3>
+
+    <label>Image File</label>
+    <input type="file" id="img-upload" accept="image/*" onchange="previewImage(this)"/>
+
+    <label>Effect</label>
+    <select id="img-effect">
+      <option value="grayscale">Grayscale</option>
+      <option value="sepia">Sepia</option>
+      <option value="neon">Neon Glow</option>
+      <option value="glitch">Glitch</option>
+      <option value="pixelate">Pixelate</option>
+      <option value="invert">Invert</option>
+      <option value="watercolor">Watercolor</option>
+      <option value="edges">Edge Detection</option>
+    </select>
+
+    <button class="btn btn-primary" onclick="applyEffect()">Apply Effect</button>
+    <button class="btn btn-secondary" onclick="downloadArt('img-output')">⬇ Download</button>
+  </div>
+
+  <div class="canvas-panel two-panel">
+    <div class="panel-half">
+      <p class="panel-label">Original</p>
+      <div class="canvas-placeholder" id="orig-placeholder">Upload an image</div>
+      <img id="img-preview" class="art-output hidden" alt="Original"/>
+    </div>
+    <div class="panel-half">
+      <p class="panel-label">Result</p>
+      <div class="canvas-placeholder" id="res-placeholder">Apply an effect</div>
+      <img id="img-output" class="art-output hidden" alt="Result"/>
+      <div class="spinner hidden" id="img-spinner">Processing…</div>
+    </div>
+  </div>
+</div>
+
+<div class="artwork-info">
+  <strong>Tools:</strong> PIL (Pillow) for color filters, geometric transforms &amp; pixel-level manipulation. OpenCV for edge detection and advanced blur effects.
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function previewImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('orig-placeholder').classList.add('hidden');
+    const img = document.getElementById('img-preview');
+    img.src = e.target.result;
+    img.classList.remove('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function applyEffect() {
+  const file = document.getElementById('img-upload').files[0];
+  if (!file) return alert('Please upload an image first!');
+  const effect = document.getElementById('img-effect').value;
+
+  document.getElementById('res-placeholder').classList.add('hidden');
+  document.getElementById('img-output').classList.add('hidden');
+  document.getElementById('img-spinner').classList.remove('hidden');
+
+  const form = new FormData();
+  form.append('image', file);
+  form.append('effect', effect);
+
+  const res = await fetch('/api/image/process', { method:'POST', body: form });
+  const d = await res.json();
+
+  const img = document.getElementById('img-output');
+  img.src = 'data:image/png;base64,' + d.image;
+  img.classList.remove('hidden');
+  document.getElementById('img-spinner').classList.add('hidden');
+}
+
+function downloadArt(imgId) {
+  const img = document.getElementById(imgId);
+  if (!img.src || img.classList.contains('hidden')) return alert('Apply an effect first!');
+  const a = document.createElement('a'); a.href = img.src; a.download = 'effect.png'; a.click();
+}
+</script>
+{% endblock %}

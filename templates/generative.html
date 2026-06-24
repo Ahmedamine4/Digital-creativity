@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Generative Art — GenStudio{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Generative Art Collection</h1>
+  <p>Three distinct artworks — each powered by a different creative approach.</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="geometric">Geometric</button>
+  <button class="tab-btn" data-tab="oop">OOP Shapes</button>
+  <button class="tab-btn" data-tab="fractal">Fractal Tree</button>
+</div>
+
+<!-- TAB: Geometric -->
+<div class="tab-content active" id="tab-geometric">
+  <div class="studio-layout">
+    <div class="controls-panel">
+      <h3>Parameters</h3>
+      <label>Shapes <span id="geo-shapes-val">80</span></label>
+      <input type="range" min="10" max="300" value="80" id="geo-shapes" oninput="document.getElementById('geo-shapes-val').textContent=this.value">
+      <label>Palette</label>
+      <select id="geo-palette">
+        <option value="vibrant">Vibrant</option>
+        <option value="pastel">Pastel</option>
+        <option value="neon">Neon</option>
+        <option value="earth">Earth</option>
+        <option value="mono">Monochrome</option>
+      </select>
+      <label>Background</label>
+      <select id="geo-bg">
+        <option value="1">Dark</option>
+        <option value="0">Light</option>
+      </select>
+      <button class="btn btn-primary" onclick="generateGeometric()">Generate</button>
+      <button class="btn btn-secondary" onclick="downloadArt('geo-output')">⬇ Download</button>
+    </div>
+    <div class="canvas-panel">
+      <div class="canvas-placeholder" id="geo-placeholder">Click Generate to create artwork</div>
+      <img id="geo-output" class="art-output hidden" alt="Generated Art"/>
+      <div class="spinner hidden" id="geo-spinner">Generating…</div>
+    </div>
+  </div>
+  <div class="artwork-info">
+    <strong>Technique:</strong> Loops, randomness &amp; conditionals — geometric compositions (circles, lines, polygons) with random size, color and density rules.
+  </div>
+</div>
+
+<!-- TAB: OOP -->
+<div class="tab-content" id="tab-oop">
+  <div class="studio-layout">
+    <div class="controls-panel">
+      <h3>Parameters</h3>
+      <label>Shapes <span id="oop-shapes-val">60</span></label>
+      <input type="range" min="5" max="200" value="60" id="oop-shapes" oninput="document.getElementById('oop-shapes-val').textContent=this.value">
+      <label>Palette</label>
+      <select id="oop-palette">
+        <option value="pastel">Pastel</option>
+        <option value="vibrant">Vibrant</option>
+        <option value="neon">Neon</option>
+        <option value="earth">Earth</option>
+      </select>
+      <label>Shape Type</label>
+      <select id="oop-type">
+        <option value="mixed">Mixed</option>
+        <option value="circle">Circles Only</option>
+        <option value="square">Squares Only</option>
+        <option value="triangle">Triangles Only</option>
+      </select>
+      <button class="btn btn-primary" onclick="generateOOP()">Generate</button>
+      <button class="btn btn-secondary" onclick="downloadArt('oop-output')">⬇ Download</button>
+    </div>
+    <div class="canvas-panel">
+      <div class="canvas-placeholder" id="oop-placeholder">Click Generate to create artwork</div>
+      <img id="oop-output" class="art-output hidden" alt="OOP Art"/>
+      <div class="spinner hidden" id="oop-spinner">Generating…</div>
+    </div>
+  </div>
+  <div class="artwork-info">
+    <strong>Technique:</strong> Object-Oriented Design — a <code>Shape</code> base class with <code>Circle</code>, <code>Square</code>, <code>Triangle</code> subclasses, each with draw, color and reposition methods.
+  </div>
+</div>
+
+<!-- TAB: Fractal -->
+<div class="tab-content" id="tab-fractal">
+  <div class="studio-layout">
+    <div class="controls-panel">
+      <h3>Parameters</h3>
+      <label>Recursion Depth <span id="frac-depth-val">5</span></label>
+      <input type="range" min="2" max="9" value="5" id="frac-depth" oninput="document.getElementById('frac-depth-val').textContent=this.value">
+      <label>Branch Angle <span id="frac-angle-val">25</span>°</label>
+      <input type="range" min="10" max="50" value="25" id="frac-angle" oninput="document.getElementById('frac-angle-val').textContent=this.value">
+      <label>Palette</label>
+      <select id="frac-palette">
+        <option value="fire">Fire</option>
+        <option value="forest">Forest</option>
+        <option value="neon">Neon</option>
+        <option value="ice">Ice</option>
+      </select>
+      <button class="btn btn-primary" onclick="generateFractal()">Generate</button>
+      <button class="btn btn-secondary" onclick="downloadArt('frac-output')">⬇ Download</button>
+    </div>
+    <div class="canvas-panel">
+      <div class="canvas-placeholder" id="frac-placeholder">Click Generate to create artwork</div>
+      <img id="frac-output" class="art-output hidden" alt="Fractal Art"/>
+      <div class="spinner hidden" id="frac-spinner">Generating…</div>
+    </div>
+  </div>
+  <div class="artwork-info">
+    <strong>Technique:</strong> Recursive fractal tree — branching L-system drawn with Matplotlib, depth-colored branches and parametric angles.
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+function setLoading(prefix, loading) {
+  document.getElementById(prefix+'-placeholder').classList.toggle('hidden', true);
+  document.getElementById(prefix+'-output').classList.toggle('hidden', loading);
+  document.getElementById(prefix+'-spinner').classList.toggle('hidden', !loading);
+}
+
+function showResult(prefix, b64) {
+  const img = document.getElementById(prefix+'-output');
+  img.src = 'data:image/png;base64,' + b64;
+  img.classList.remove('hidden');
+  document.getElementById(prefix+'-spinner').classList.add('hidden');
+}
+
+async function generateGeometric() {
+  setLoading('geo', true);
+  const res = await fetch('/api/art/geometric', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      num_shapes: +document.getElementById('geo-shapes').value,
+      palette: document.getElementById('geo-palette').value,
+      bg_dark: document.getElementById('geo-bg').value === '1'
+    })
+  });
+  const d = await res.json();
+  showResult('geo', d.image);
+}
+
+async function generateOOP() {
+  setLoading('oop', true);
+  const res = await fetch('/api/art/oop', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      num_shapes: +document.getElementById('oop-shapes').value,
+      palette: document.getElementById('oop-palette').value,
+      shape_type: document.getElementById('oop-type').value
+    })
+  });
+  const d = await res.json();
+  showResult('oop', d.image);
+}
+
+async function generateFractal() {
+  setLoading('frac', true);
+  const res = await fetch('/api/art/fractal', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      depth: +document.getElementById('frac-depth').value,
+      palette: document.getElementById('frac-palette').value,
+      angle: +document.getElementById('frac-angle').value
+    })
+  });
+  const d = await res.json();
+  showResult('frac', d.image);
+}
+
+function downloadArt(imgId) {
+  const img = document.getElementById(imgId);
+  if (!img.src || img.classList.contains('hidden')) return alert('Generate artwork first!');
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'artwork.png';
+  a.click();
+}
+</script>
+{% endblock %}

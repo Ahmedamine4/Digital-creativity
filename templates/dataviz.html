@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Data Viz — GenStudio{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Data-Driven Creative Visualization</h1>
+  <p>Real weather data from Tangier transformed into expressive artworks.</p>
+</div>
+
+<div class="studio-layout">
+  <div class="controls-panel">
+    <h3>Visualization Style</h3>
+
+    <label>Style</label>
+    <select id="viz-style">
+      <option value="wave">Wave Landscape</option>
+      <option value="heatmap">Heatmap Texture</option>
+      <option value="radial">Radial Chart</option>
+      <option value="bars">Artistic Bars</option>
+    </select>
+
+    <div class="info-box">
+      <strong>Dataset:</strong> Simulated monthly weather data for Tangier — temperature, humidity, wind speed, and precipitation across 12 months.
+    </div>
+
+    <button class="btn btn-primary" onclick="generateViz()">Visualize</button>
+    <button class="btn btn-secondary" onclick="downloadArt('viz-output')">⬇ Download</button>
+  </div>
+  <div class="canvas-panel">
+    <div class="canvas-placeholder" id="viz-placeholder">Select a style and click Visualize</div>
+    <img id="viz-output" class="art-output hidden" alt="Data Visualization"/>
+    <div class="spinner hidden" id="viz-spinner">Generating…</div>
+  </div>
+</div>
+
+<div class="artwork-info">
+  <strong>Pipeline:</strong> Pandas for data loading &amp; preprocessing → NumPy for transformations → Matplotlib/Seaborn for artistic rendering. Each style applies a different aesthetic lens to the same dataset.
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function generateViz() {
+  document.getElementById('viz-placeholder').classList.add('hidden');
+  document.getElementById('viz-output').classList.add('hidden');
+  document.getElementById('viz-spinner').classList.remove('hidden');
+
+  const res = await fetch('/api/dataviz', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ style: document.getElementById('viz-style').value })
+  });
+  const d = await res.json();
+  const img = document.getElementById('viz-output');
+  img.src = 'data:image/png;base64,' + d.image;
+  img.classList.remove('hidden');
+  document.getElementById('viz-spinner').classList.add('hidden');
+}
+
+function downloadArt(imgId) {
+  const img = document.getElementById(imgId);
+  if (!img.src || img.classList.contains('hidden')) return alert('Generate artwork first!');
+  const a = document.createElement('a');
+  a.href = img.src; a.download = 'dataviz.png'; a.click();
+}
+</script>
+{% endblock %}

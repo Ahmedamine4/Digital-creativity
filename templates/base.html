@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Interactive Generative Studio{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar">
+    <a class="nav-brand" href="{{ url_for('home') }}">Digital Creativity</a>
+    <div class="nav-links">
+      <a href="{{ url_for('home') }}" class="{% if request.endpoint=='home' %}active{% endif %}">Home</a>
+      <a href="{{ url_for('gallery') }}" class="{% if request.endpoint=='gallery' %}active{% endif %}">Gallery</a>
+      <a href="{{ url_for('generative') }}" class="{% if request.endpoint=='generative' %}active{% endif %}">Generative Art</a>
+      <a href="{{ url_for('dataviz') }}" class="{% if request.endpoint=='dataviz' %}active{% endif %}">Data Viz</a>
+      <a href="{{ url_for('image_tool') }}" class="{% if request.endpoint=='image_tool' %}active{% endif %}">Image FX</a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <p>Interactive Generative Studio &mdash; Digital Creativity with Python &mdash; ENSA Tangier 2025</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
